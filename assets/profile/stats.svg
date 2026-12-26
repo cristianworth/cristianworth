@@ -9,7 +9,7 @@
         aria-labelledby="descId"
       >
         <title id="titleId">Cristian Weissmantel&#39;s GitHub Stats</title>
-        <desc id="descId">Total Stars Earned: 0, Total Commits  (last year) : 308, Total PRs: 94, Total Issues: 59, Contributed to (last year): 1</desc>
+        <desc id="descId">Total Stars Earned: 0, Total Commits  (last year) : 331, Total PRs: 101, Total Issues: 59, Contributed to (last year): 1</desc>
         <style>
           .header {
             font: 600 18px 'Segoe UI', Ubuntu, Sans-Serif;
@@ -73,7 +73,7 @@
         stroke-dashoffset: 251.32741228718345;
       }
       to {
-        stroke-dashoffset: 135.84866750692441;
+        stroke-dashoffset: 133.1682923043403;
       }
     }
 
@@ -173,7 +173,7 @@
         x="224.01"
         y="12.5"
         data-testid="commits"
-      >308</text>
+      >331</text>
     </g>
   </g><g transform="translate(0, 50)">
     <g class="stagger" style="animation-delay: 750ms" transform="translate(25, 0)">
@@ -188,7 +188,7 @@
         x="224.01"
         y="12.5"
         data-testid="prs"
-      >94</text>
+      >101</text>
     </g>
   </g><g transform="translate(0, 75)">
     <g class="stagger" style="animation-delay: 900ms" transform="translate(25, 0)">
