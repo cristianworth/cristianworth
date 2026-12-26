@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import path from "node:path";
 
 const username = "cristianworth";
 const output = new URL("../assets/profile/", import.meta.url);
@@ -38,7 +39,7 @@ async function request(url) {
   return response.text();
 }
 
-function readCalendar(html) {
+export function readCalendar(html) {
   const tips = new Map(
     [
       ...html.matchAll(
@@ -75,7 +76,7 @@ function readCalendar(html) {
   return days;
 }
 
-function activityGraph(days) {
+export function activityGraph(days) {
   const width = 920,
     height = 250,
     left = 48,
@@ -181,49 +182,59 @@ function activityGraph(days) {
   );
 }
 
-const cards = await Promise.all(
-  Object.entries(endpoints).map(async ([name, url]) => {
-    let svg = await request(url);
-    if (
-      !svg.includes("<svg") ||
-      /Something went wrong|Error Fetching Resource|Could not resolve to a User|maximum retries|Vercel Security Checkpoint/i.test(
-        svg,
-      )
-    ) {
-      throw new Error(
-        name + ": invalid stats response; previous assets are preserved.",
-      );
-    }
-    if (name === "stats") {
-      // The service still includes the hidden rank in its accessible title.
-      svg = svg.replace(
-        /(<title\b[^>]*>[^<]*), Rank: [^<]*(<\/title>)/g,
-        "$1$2",
-      );
-    }
-    return [name, svg];
-  }),
-);
-const days = readCalendar(await request(calendarUrl));
-cards.push(["activity", activityGraph(days)]);
-
-// Fetch and validate every source before replacing any published card.
-await mkdir(output, { recursive: true });
-for (const [name, svg] of cards) {
-  await writeFile(new URL(name + ".svg", output), svg.replace(/[\t ]+$/gm, "").trimEnd() + "\n");
+export function stripHiddenRank(svg) {
+  return svg.replace(
+    /(<title\b[^>]*>[^<]*), Rank: [^<]*(<\/title>)/g,
+    "$1$2",
+  );
 }
-await writeFile(
-  new URL("stats-sources.json", output),
-  JSON.stringify(
-    {
-      updatedAt: new Date().toISOString(),
-      scope:
-        "Public GitHub statistics; corporate SVN activity is not included.",
-      sources: { ...endpoints, activity: calendarUrl },
-      activityPeriod: { from: days[0].date, to: days.at(-1).date },
-    },
-    null,
-    2,
-  ) + "\n",
-);
-console.log("Updated public profile stats in " + fileURLToPath(output));
+
+export async function main() {
+  const cards = await Promise.all(
+    Object.entries(endpoints).map(async ([name, url]) => {
+      let svg = await request(url);
+      if (
+        !svg.includes("<svg") ||
+        /Something went wrong|Error Fetching Resource|Could not resolve to a User|maximum retries|Vercel Security Checkpoint/i.test(
+          svg,
+        )
+      ) {
+        throw new Error(
+          name + ": invalid stats response; previous assets are preserved.",
+        );
+      }
+      if (name === "stats") {
+        // The service still includes the hidden rank in its accessible title.
+        svg = stripHiddenRank(svg);
+      }
+      return [name, svg];
+    }),
+  );
+  const days = readCalendar(await request(calendarUrl));
+  cards.push(["activity", activityGraph(days)]);
+
+  // Fetch and validate every source before replacing any published card.
+  await mkdir(output, { recursive: true });
+  for (const [name, svg] of cards) {
+    await writeFile(new URL(name + ".svg", output), svg.replace(/[\t ]+$/gm, "").trimEnd() + "\n");
+  }
+  await writeFile(
+    new URL("stats-sources.json", output),
+    JSON.stringify(
+      {
+        updatedAt: new Date().toISOString(),
+        scope:
+          "Public GitHub statistics; corporate SVN activity is not included.",
+        sources: { ...endpoints, activity: calendarUrl },
+        activityPeriod: { from: days[0].date, to: days.at(-1).date },
+      },
+      null,
+      2,
+    ) + "\n",
+  );
+  console.log("Updated public profile stats in " + fileURLToPath(output));
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  await main();
+}
